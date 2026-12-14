@@ -102,6 +102,7 @@ def main():
             "cmake",
             "-S", ".",
             "-B", "build/cmake",
+            "-DCMAKE_BUILD_TYPE=Release",
             "-DBINDING_BUILD=CPP_Only",
             f"-DPROJECT_VERSION1={project_version}"
         ]
