@@ -1660,6 +1660,47 @@ TEST(TemporalMemoryTest, testEquals) {
   ASSERT_EQ(tm, tmCopy);
 }
 
+/**
+ * External predictive inputs join the previous winner cells, after every cell.
+ * A column that bursts with no matching segment looks among those winners for
+ * one of its own cells, and must pass over the external inputs, which belong
+ * to no column.
+ */
+TEST(TemporalMemoryTest, testBurstingPassesOverExternalWinners) {
+  TemporalMemory tm(
+      /*columnDimensions*/ {32},
+      /*cellsPerColumn*/ 4,
+      /*activationThreshold*/ 3,
+      /*initialPermanence*/ 0.21f,
+      /*connectedPermanence*/ 0.5f,
+      /*minThreshold*/ 2,
+      /*maxNewSynapseCount*/ 3,
+      /*permanenceIncrement*/ 0.10f,
+      /*permanenceDecrement*/ 0.10f,
+      /*predictedSegmentDecrement*/ 0.0f,
+      /*seed*/ 42,
+      /*maxSegmentsPerCell*/ 255,
+      /*maxSynapsesPerSegment*/ 255,
+      /*checkInputs*/ true,
+      /*externalPredictiveInputs*/ 8);
+
+  SDR external({8});
+  external.setSparse(SDR_sparse_t{0, 1, 2, 3, 4, 5, 6, 7});
+
+  SDR first({32});
+  first.setSparse(SDR_sparse_t{0, 1});
+  tm.compute(first, true, external, external);
+
+  SDR last({32});
+  last.setSparse(SDR_sparse_t{30, 31});
+  EXPECT_NO_THROW(tm.compute(last, true, external, external));
+
+  const auto winners = tm.getWinnerCells();
+  ASSERT_EQ(winners.size(), 2u);
+  EXPECT_EQ(tm.columnForCell(winners[0]), 30u);
+  EXPECT_EQ(tm.columnForCell(winners[1]), 31u);
+}
+
 TEST(TemporalMemoryTest, testIncorrectDefaultConstructor) {
   TemporalMemory tmFail; //default empty constructor is only used for deserialization
   SDR data1({0});

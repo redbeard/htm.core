@@ -213,10 +213,13 @@ void TemporalMemory::burstColumn_(
     winnerCell = connections.cellForSegment(*bestMatchingSegment);
   }
   else {
-    // Check for previous winner cells in this minicolumn.
-    const auto prevWinnerPtr = std::lower_bound(prevWinnerCells.begin(), prevWinnerCells.end(), column,
+    // Check for previous winner cells in this minicolumn. External predictive
+    // inputs follow the cells among the winners and belong to no minicolumn.
+    const auto prevWinnerCellsEnd = std::lower_bound(prevWinnerCells.begin(), prevWinnerCells.end(),
+        static_cast<CellIdx>(numberOfCells()));
+    const auto prevWinnerPtr = std::lower_bound(prevWinnerCells.begin(), prevWinnerCellsEnd, column,
         [&](const CellIdx cell, const UInt col) { return columnForCell(cell) < col; });
-    if(prevWinnerPtr != prevWinnerCells.end() && columnForCell(*prevWinnerPtr) == column) {
+    if(prevWinnerPtr != prevWinnerCellsEnd && columnForCell(*prevWinnerPtr) == column) {
       winnerCell = *prevWinnerPtr;
     }
     else {
